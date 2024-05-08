@@ -1,0 +1,35 @@
+from sqlalchemy import String, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .base import Base
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+
+    id: Mapped[str] = mapped_column(String(length=20), primary_key=True)
+    timezone: Mapped[str | None] = mapped_column(String())
+    github: Mapped[str | None] = mapped_column(String())
+
+    @classmethod
+    async def upsert(cls, session: AsyncSession, **kwargs):
+        # TODO: this function should return something, not an exception tho that's for *_or_fail
+        async with session as conn:
+            stmt = insert(cls).values(kwargs)
+            # TODO: maybe shouldn't include `id`, but it
+            excluded = {
+                k: stmt.excluded[k] for k in stmt.excluded.keys() & kwargs.keys()
+            }
+            stmt = stmt.on_conflict_do_update(
+                index_elements=[cls.id],
+                set_=excluded,
+            )
+            await conn.execute(stmt)
+            await conn.commit()
+
+    @classmethod
+    async def get(cls, session: AsyncSession, id: str | int) -> "Profile" | None:
+        async with session as conn:
+            return await conn.scalar(select(cls).where(cls.id == str(id)))

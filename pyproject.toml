@@ -1,0 +1,27 @@
+[project]
+name = "reff-discord"
+version = "0.1.0"
+description = "Default template for PDM package"
+authors = [
+    {name = "Shivelight", email = "shivelight@tuta.io"},
+]
+dependencies = [
+    "disnake[speed]>=2.9.1",
+    "python-dotenv>=1.0.0",
+    "alembic>=1.13.1",
+    "psycopg[binary]>=3.1.18",
+    "pytz>=2024.1",
+    "sqlalchemy-mixins>=2.0.5",
+]
+requires-python = ">=3.11"
+readme = "README.md"
+license = {text = "MIT"}
+
+
+
+[tool.pdm]
+distribution = true
+
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
