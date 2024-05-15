@@ -3,8 +3,6 @@ import datetime
 import disnake
 import pytz
 from disnake.ext import commands
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 
 from ..bot import REFF
 from ..models import Profile

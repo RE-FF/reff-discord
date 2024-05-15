@@ -1,10 +1,12 @@
 import os
+from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
 
+@dataclass
 class Config:
-    BOT_TOKEN = os.environ["BOT_TOKEN"]
-    DATABASE_URL = os.environ["DATABASE_URL"]
+    BOT_TOKEN: str = os.environ["BOT_TOKEN"]
+    POSTGRES_URL: str = os.environ["POSTGRES_URL"]

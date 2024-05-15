@@ -3,11 +3,13 @@ import random
 import disnake
 from disnake.ext import commands
 
+from ..bot import REFF
+
 
 class Utilities(commands.Cog):
     """Utilities cogs."""
 
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: REFF):
         self.bot = bot
 
     @commands.group(
@@ -45,5 +47,5 @@ class Utilities(commands.Cog):
             await ctx.send(f"{random.randint(min, max)}")
 
 
-def setup(bot: commands.Bot):
+def setup(bot: REFF):
     bot.add_cog(Utilities(bot))
