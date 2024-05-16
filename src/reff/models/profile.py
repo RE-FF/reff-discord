@@ -1,3 +1,5 @@
+from typing import Self
+
 from sqlalchemy import String, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +32,6 @@ class Profile(Base):
             await conn.commit()
 
     @classmethod
-    async def get(cls, session: AsyncSession, id: str | int) -> "Profile" | None:
+    async def get(cls, session: AsyncSession, id: str | int) -> Self | None:
         async with session as conn:
             return await conn.scalar(select(cls).where(cls.id == str(id)))
