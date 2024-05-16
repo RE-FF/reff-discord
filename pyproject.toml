@@ -12,6 +12,9 @@ dependencies = [
     "psycopg[binary]>=3.1.18",
     "pytz>=2024.1",
     "sqlalchemy-mixins>=2.0.5",
+    "urlextract>=1.9.0",
+    "httpx>=0.27.0",
+    "aiolimiter>=1.1.0",
 ]
 requires-python = ">=3.11"
 readme = "README.md"
