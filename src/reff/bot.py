@@ -13,9 +13,10 @@ from .models import Base
 class REFF(commands.Bot):
     def __init__(self):
         super().__init__(command_prefix=".", intents=disnake.Intents.all(), reload=True)
+        self.config = Config
 
         self.db_engine = create_async_engine(
-            Config.DATABASE_URL,
+            self.config.POSTGRES_URL,
             echo=True,
         )
         self.db_sessionmaker = async_sessionmaker(
