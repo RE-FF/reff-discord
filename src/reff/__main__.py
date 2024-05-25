@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 
@@ -12,4 +13,6 @@ if not __package__:
 from reff.bot import REFF
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
     sys.exit(REFF().run())
