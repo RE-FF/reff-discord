@@ -1,6 +1,6 @@
 from typing import Self
 
-from sqlalchemy import String, select
+from sqlalchemy import BigInteger, String, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
@@ -11,9 +11,9 @@ from .base import Base
 class Profile(Base):
     __tablename__ = "profiles"
 
-    id: Mapped[str] = mapped_column(String(length=20), primary_key=True)
+    id: Mapped[int] = mapped_column(BigInteger(), primary_key=True, autoincrement=False)
     timezone: Mapped[str | None] = mapped_column(String())
-    github: Mapped[str | None] = mapped_column(String())
+    trakt: Mapped[str | None] = mapped_column(String())
 
     @classmethod
     async def upsert(cls, session: AsyncSession, **kwargs):
