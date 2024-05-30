@@ -4,10 +4,13 @@ import httpx
 from disnake.ext import commands
 from multidict import CIMultiDict
 
+from ..bot import REFF
+
 
 class Translate(commands.Cog):
-    def __init__(self, bot):
+    def __init__(self, bot: REFF):
         self.bot = bot
+        self.session = bot.session
 
     @commands.group(
         name="translate",
@@ -38,7 +41,10 @@ class Translate(commands.Cog):
             return
 
         translated = await translate(
-            lang_source="auto", lang_dest=target_language, query=text
+            lang_source="auto",
+            lang_dest=target_language,
+            query=text,
+            session=self.session,
         )
         if translated:
             source, dest, result = translated
@@ -70,7 +76,7 @@ class Translate(commands.Cog):
         )
 
 
-def setup(bot):
+def setup(bot: REFF):
     bot.add_cog(Translate(bot))
 
 
@@ -218,7 +224,7 @@ async def translate(
     lang_source: str,
     lang_dest: str,
     query: str,
-    session: httpx.AsyncClient = httpx.AsyncClient(),  # intended
+    session: httpx.AsyncClient,
 ) -> tuple[str, str, str] | None:
     url = "https://translate.googleapis.com/translate_a/single"
     params = {

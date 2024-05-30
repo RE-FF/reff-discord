@@ -1,5 +1,5 @@
 from abc import abstractmethod
-from asyncio import TaskGroup, run
+from asyncio import TaskGroup
 from typing import Any, Protocol
 
 import disnake
@@ -18,7 +18,7 @@ class Archive(commands.Cog):
     def __init__(self, bot: REFF):
         self.bot = bot
         self.url_extract = URLExtract()
-        self.client = httpx.AsyncClient()
+        self.session = bot.session
 
     @commands.group(
         brief="we going to rescue your shit",
@@ -34,10 +34,7 @@ class Archive(commands.Cog):
         urls = self.url_extract.find_urls(text=message.clean_content, only_unique=True)
         async with TaskGroup() as tg:
             for url in urls:
-                tg.create_task(ArchiveOrg.archive(url, session=self.client))
-
-    def cog_unload(self) -> None:
-        run(self.client.aclose())
+                tg.create_task(ArchiveOrg.archive(url, session=self.session))
 
 
 def setup(bot: REFF):
@@ -45,8 +42,6 @@ def setup(bot: REFF):
 
 
 class ArchiveService(Protocol):
-    DEFAULT_USER_AGENT: str = "REFF Watcher (https://github.com/RE-FF/reff-discord)"
-
     @classmethod
     @abstractmethod
     async def archive(cls, url: str, session: Any) -> str | dict | None: ...
@@ -64,7 +59,6 @@ class ArchiveOrg(ArchiveService):
     async def archive(cls, url: str, session: httpx.AsyncClient) -> str | dict | None:
         headers = {
             "Accept": "application/json",
-            "User-Agent": cls.DEFAULT_USER_AGENT,
             "Authorization": f"LOW {Config.SPN2_ACCESS}:{Config.SPN2_SECRET}",
         }
         async with cls.LIMITER:

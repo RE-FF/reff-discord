@@ -16,7 +16,7 @@ class ProfileCommand(commands.Cog, name="Profile"):
 
     @commands.group(invoke_without_command=True)
     async def tz(self, ctx: commands.Context, *, user: disnake.Member):
-        profile = await Profile.get(self.bot.session(), user.id)
+        profile = await Profile.get(self.bot.db_session(), user.id)
         if profile:
             offset = datetime.datetime.now(pytz.timezone(profile.timezone)).strftime(
                 "%z"
@@ -35,7 +35,7 @@ class ProfileCommand(commands.Cog, name="Profile"):
         """Timezone picker https://zones.arilyn.cc"""
         if timezone in pytz.all_timezones_set:
             await Profile.upsert(
-                self.bot.session(), id=ctx.author.id, timezone=timezone
+                self.bot.db_session(), id=ctx.author.id, timezone=timezone
             )
             await ctx.send(f"Your timezone has been set to {timezone}")
         else:
