@@ -10,9 +10,11 @@ if not __package__:
     sys.path.insert(0, reff_package_source_path)
 
 
-from reff.bot import REFF
+from ._monkey import monkey_patch
+from .bot import REFF
 
 if __name__ == "__main__":
     if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    monkey_patch()
     sys.exit(REFF().run())

@@ -20,7 +20,7 @@ class UserPreference(Base):
         # TODO: this function should return something, not an exception tho that's for *_or_fail
         async with session as conn:
             stmt = insert(cls).values(kwargs)
-            # TODO: maybe shouldn't include `id`, but it
+            # TODO: maybe shouldn't include `id`, but it works anyway
             excluded = {
                 k: stmt.excluded[k] for k in stmt.excluded.keys() & kwargs.keys()
             }

@@ -1,6 +1,7 @@
 import importlib
 import inspect
 import pkgutil
+from typing import override
 
 import disnake
 import httpx
@@ -23,9 +24,11 @@ class REFF(commands.Bot):
             expire_on_commit=False,
         )
         self.session = httpx.AsyncClient(
+            follow_redirects=True,
+            http2=True,
             headers={
                 "User-Agent": "REFF Watcher (https://github.com/RE-FF/reff-discord)"
-            }
+            },
         )
 
         self.load_cogs()
@@ -37,16 +40,24 @@ class REFF(commands.Bot):
     async def on_ready(self):
         print("The bot is ready!")
 
+    @override
     async def on_command_error(
-        self, ctx: commands.Context, exception: commands.CommandError
+        self, context: commands.Context, exception: commands.CommandError
     ) -> None:
         if isinstance(exception, commands.MissingRequiredArgument):
-            await ctx.send_help(ctx.command)
+            await context.send_help(context.command)
         else:
-            await super().on_command_error(ctx, exception)
+            await super().on_command_error(context, exception)
 
     def load_cogs(self):
-        from reff import cogs  # pyright: ignore
+        from reff import cogs
+
+        try:
+            import declarativex
+
+            setattr(declarativex, "global_client", self.session)  # see _monkey
+        except ImportError:
+            pass
 
         cogs_found = set()
         for module_info in pkgutil.walk_packages(cogs.__path__, f"{cogs.__name__}."):
@@ -55,6 +66,7 @@ class REFF(commands.Bot):
                 cogs_found.add(module_info.name)
 
         for cog in cogs_found:
+            print(f"Loading: {cog}")
             self.load_extension(cog)
 
     def run(self):
