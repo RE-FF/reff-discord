@@ -5,7 +5,7 @@ import pytz
 from disnake.ext import commands
 
 from ..bot import REFF
-from ..models import Profile
+from ..models import UserPreference
 
 
 class ProfileCommand(commands.Cog, name="Profile"):
@@ -16,7 +16,7 @@ class ProfileCommand(commands.Cog, name="Profile"):
 
     @commands.group(invoke_without_command=True)
     async def tz(self, ctx: commands.Context, *, user: disnake.Member):
-        profile = await Profile.get(self.bot.db_session(), user.id)
+        profile = await UserPreference.get(self.bot.db_session(), user.id)
         if profile:
             offset = datetime.datetime.now(pytz.timezone(profile.timezone)).strftime(
                 "%z"
@@ -34,7 +34,7 @@ class ProfileCommand(commands.Cog, name="Profile"):
     async def tz_set(self, ctx: commands.Context, timezone: str):
         """Timezone picker https://zones.arilyn.cc"""
         if timezone in pytz.all_timezones_set:
-            await Profile.upsert(
+            await UserPreference.upsert(
                 self.bot.db_session(), id=ctx.author.id, timezone=timezone
             )
             await ctx.send(f"Your timezone has been set to {timezone}")

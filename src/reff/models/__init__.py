@@ -1,2 +1,4 @@
 from .base import Base
-from .profile import *
+from .preferences import UserPreference
+
+__all__ = ["Base", "UserPreference"]
