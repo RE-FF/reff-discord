@@ -1,5 +1,6 @@
-import os
-from pathlib import Path
+import importlib
+import inspect
+import pkgutil
 
 import disnake
 import httpx
@@ -26,7 +27,8 @@ class REFF(commands.Bot):
                 "User-Agent": "REFF Watcher (https://github.com/RE-FF/reff-discord)"
             }
         )
-        self.load_extensions(Path(os.path.dirname(os.path.realpath(__file__))) / "cogs")
+
+        self.load_cogs()
 
     @property
     def db_session(self) -> async_sessionmaker[AsyncSession]:
@@ -42,6 +44,18 @@ class REFF(commands.Bot):
             await ctx.send_help(ctx.command)
         else:
             await super().on_command_error(ctx, exception)
+
+    def load_cogs(self):
+        from reff import cogs  # pyright: ignore
+
+        cogs_found = set()
+        for module_info in pkgutil.walk_packages(cogs.__path__, f"{cogs.__name__}."):
+            module = importlib.import_module(module_info.name)
+            if inspect.isfunction(getattr(module, "setup", None)):
+                cogs_found.add(module_info.name)
+
+        for cog in cogs_found:
+            self.load_extension(cog)
 
     def run(self):
         super().run(Config.BOT_TOKEN)
