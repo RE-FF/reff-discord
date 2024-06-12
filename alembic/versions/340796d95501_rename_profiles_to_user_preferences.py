@@ -1,7 +1,7 @@
 """rename profiles to user_preferences
 
 Revision ID: 340796d95501
-Revises: 459b37e12f54
+Revises: fc0f2532256c
 Create Date: 2024-06-07 13:55:47.161380
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "340796d95501"
-down_revision: Union[str, None] = "459b37e12f54"
+down_revision: Union[str, None] = "fc0f2532256c"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
