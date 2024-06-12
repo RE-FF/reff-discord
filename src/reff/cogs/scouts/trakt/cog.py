@@ -1,5 +1,4 @@
 import random
-from dataclasses import asdict
 from datetime import datetime
 from typing import Iterable, cast
 
@@ -18,7 +17,7 @@ class TraktCommand(commands.Cog, name="Trakt"):
     def __init__(self, bot: REFF):
         self.bot = bot
         self.session = self.bot.session
-        self.last_check = "2024-06-08T14:43:45.000Z"
+        self.last_check = TraktClient.now_utc_iso8601()
         self.check_recently_watched.add_exception_type(httpx.TransportError)
         self.check_recently_watched.start()
 

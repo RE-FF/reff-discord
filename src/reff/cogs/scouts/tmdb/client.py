@@ -62,6 +62,7 @@ class _TMDBClient(BaseClient):
     Rate limit: https://developer.themoviedb.org/docs/rate-limiting
     """
 
+    # declarativex use urljoin internally, path versioning won't work
     base_url = "https://api.themoviedb.org"
     auth = BearerAuth(Config.TMDB_API_READACCESS)
 
