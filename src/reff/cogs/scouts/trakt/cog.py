@@ -10,7 +10,8 @@ from reff import REFF
 from reff.cogs.scouts.tmdb.client import ImageSize
 from reff.models import UserPreference
 
-from .client import Episode, Movie, TraktClient
+from .client import TraktClient
+from .schemas import Episode, HistoryItem, Movie
 
 
 class TraktCommand(commands.Cog, name="Trakt"):
@@ -68,26 +69,27 @@ class TraktCommand(commands.Cog, name="Trakt"):
                 continue
 
             history_it = iter(recent_history)
-            if latest := next(history_it, None):
+            if latest_history := next(history_it, None):
                 image = None
                 logo = None
-                if isinstance(latest, Movie):
+                item = latest_history.item
+                if isinstance(item, Movie):
                     description = "Watched [**{title}**]({url})\n\n{recent}"
-                    images = await latest.images()
+                    images = await item.images()
                     if images:
                         if images.backdrops:
                             image = random.choice(images.backdrops).get_url()
                         if images.logos:
                             logo = images.logos[0].get_url(ImageSize.W92)
-                elif isinstance(latest, Episode):
+                elif isinstance(item, Episode):
                     description = (
                         "Watched episode [**{season}x{number} - {title}**]({url})"
                         " of [**{show[title]}**]({show[url]})\n\n{recent}"
                     )
-                    ep_images = await latest.images()
+                    ep_images = await item.images()
                     if ep_images and ep_images.stills:
                         image = random.choice(ep_images.stills).get_url()
-                    show_images = await latest.show.images()
+                    show_images = await item.show.images()
                     if show_images and show_images.logos:
                         logo = show_images.logos[0].get_url(ImageSize.W92)
                 else:
@@ -95,13 +97,13 @@ class TraktCommand(commands.Cog, name="Trakt"):
 
                 recent = "\n".join(
                     "▶ [{title}]({link}) <t:{timestamp}:R>".format(
-                        title=h.title
-                        if isinstance(h, Movie)
-                        else f"{h.title} {h.season}x{h.number} - {h.show.title}",
-                        timestamp=int(datetime.fromisoformat(h.watched_at).timestamp()),
-                        link=h.url,
+                        title=i.item.title
+                        if isinstance(i.item, Movie)
+                        else f"{i.item.title} {i.item.season}x{i.item.number} - {i.item.show.title}",
+                        timestamp=int(datetime.fromisoformat(i.watched_at).timestamp()),
+                        link=i.item.url,
                     )
-                    for h in cast(Iterable[Movie | Episode], history_it)
+                    for i in cast(Iterable[HistoryItem], history_it)
                 )
 
                 if recent:
@@ -110,10 +112,10 @@ class TraktCommand(commands.Cog, name="Trakt"):
                 embed = (
                     disnake.Embed(
                         description=description.format(
-                            **latest.model_dump(), recent=recent
+                            **latest_history.item.model_dump(), recent=recent
                         ),
                         color=disnake.Color.dark_red(),
-                        timestamp=datetime.fromisoformat(latest.watched_at),
+                        timestamp=datetime.fromisoformat(latest_history.watched_at),
                     )
                     .set_author(
                         name=user.display_name,
