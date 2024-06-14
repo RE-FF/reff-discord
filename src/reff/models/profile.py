@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Self, Sequence
 
 from sqlalchemy import BigInteger, String, select
 from sqlalchemy.dialects.postgresql import insert
@@ -30,6 +30,11 @@ class Profile(Base):
             )
             await conn.execute(stmt)
             await conn.commit()
+
+    @classmethod
+    async def all(cls, session: AsyncSession) -> Sequence[Self]:
+        async with session as conn:
+            return (await conn.scalars(select(cls))).all()
 
     @classmethod
     async def get(cls, session: AsyncSession, id: str | int) -> Self | None:
