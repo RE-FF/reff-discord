@@ -6,6 +6,7 @@ from reff import Config
 
 from .schemas import (
     HistoryItem,
+    ListItem,
     Profile,
 )
 
@@ -22,13 +23,16 @@ class _TraktClient(BaseClient):
     @http("GET", "/users/{user_slug}")
     async def profile(self, user_slug: str) -> Profile: ...
 
+    @http("GET", "/users/{user_slug}/stats")
+    async def stats(self, user_slug: str) -> dict: ...
+
     @http("GET", "/users/{user_slug}/history")
     async def recent_history(
         self, user_slug: str, start_at: str | None = None
     ) -> list[HistoryItem]: ...
 
     @http("GET", "/users/{user_slug}/watchlist")
-    async def watchlist(self, user_slug: str) -> list[HistoryItem]: ...
+    async def watchlist(self, user_slug: str) -> list[ListItem]: ...
 
     def now_utc_iso8601(self):
         """Return current UTC time in Trakt Compatible ISO8601."""

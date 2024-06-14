@@ -6,7 +6,9 @@ from pydantic import (
     AliasChoices,
     BaseModel,
     Field,
+    ValidationInfo,
     computed_field,
+    field_validator,
     model_validator,
 )
 from pydantic.dataclasses import dataclass
@@ -20,6 +22,7 @@ class Ids(BaseModel):
     imdb: str | None = None
     tmdb: int | None = None
     tvdb: int | None = None
+    tvrage: int | None = None
 
 
 class ItemType(StrEnum):
@@ -29,17 +32,9 @@ class ItemType(StrEnum):
     EPISODE = "episode"
 
 
-class ListItem(BaseModel):
-    id: int
-    type: ItemType
-    rank: int
-    listed_at: str
-    notes: str | None
-
-
 class Movie(BaseModel):
     title: str
-    year: int
+    year: int | None
     ids: Ids
 
     @computed_field
@@ -61,7 +56,7 @@ class Movie(BaseModel):
 
 class Show(BaseModel):
     title: str
-    year: int
+    year: int | None
     ids: Ids
 
     @computed_field
@@ -139,6 +134,16 @@ class InjectShowValidator(BaseModel):
                 data[data["type"]]["show"] = data["show"]
         return data
 
+    @staticmethod
+    def set_validation_model(v, validation_info: ValidationInfo):
+        vals = validation_info.data
+        if vals["type"] == ItemType.SHOW:
+            return Show.model_validate(v)
+        elif vals["type"] == ItemType.MOVIE:
+            return Movie.model_validate(v)
+
+        return v
+
 
 class HistoryItem(InjectShowValidator):
     id: int
@@ -146,6 +151,21 @@ class HistoryItem(InjectShowValidator):
     action: str
     watched_at: str
     item: Movie | Episode = Field(validation_alias=AliasChoices("movie", "episode"))
+
+
+class ListItem(InjectShowValidator):
+    id: int
+    type: ItemType
+    rank: int
+    listed_at: str
+    notes: str | None
+    item: Movie | Show | Season | Episode = Field(
+        validation_alias=AliasChoices("movie", "show", "season", "episode")
+    )
+
+    _set_item_validation_model = field_validator("item", mode="plain")(
+        InjectShowValidator.set_validation_model
+    )
 
 
 @dataclass

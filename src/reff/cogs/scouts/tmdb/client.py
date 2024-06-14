@@ -82,7 +82,9 @@ class _TMDBClient(BaseClient):
             elif season:
                 inject = f"season/{season}/"
 
-        return await self.__images(media_type, media_id, inject)
+        return await self.__images(
+            media_type, media_id, inject, include_image_language, language
+        )
 
     @http("GET", "/3/{media_type}/{media_id}/{_inject}images")
     async def __images(

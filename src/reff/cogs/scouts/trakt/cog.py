@@ -1,5 +1,5 @@
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Iterable, cast
 
 import disnake
@@ -11,7 +11,7 @@ from reff.cogs.scouts.tmdb.client import ImageSize
 from reff.models import UserPreference
 
 from .client import TraktClient
-from .schemas import Episode, HistoryItem, Movie
+from .schemas import Episode, HistoryItem, Movie, Season
 
 
 class TraktCommand(commands.Cog, name="Trakt"):
@@ -21,14 +21,54 @@ class TraktCommand(commands.Cog, name="Trakt"):
         self.last_check = TraktClient.now_utc_iso8601()
         self.check_recently_watched.add_exception_type(httpx.TransportError)
         self.check_recently_watched.start()
+        self.channel_id = 913402524520816651
 
     @commands.group(name="trakt", invoke_without_command=True)
-    async def trakt(self, ctx: commands.Context):
-        profile = await UserPreference.get(self.bot.db_session(), ctx.author.id)
+    async def trakt(self, ctx: commands.Context, member: disnake.Member | None = None):
+        target = member if member else ctx.author
+        profile = await UserPreference.get(self.bot.db_session(), target.id)
         if profile and profile.trakt:
-            await ctx.send(f"Trakt username: {profile.trakt}")
+            stats = await TraktClient.stats(profile.trakt)
+            embed = (
+                disnake.Embed(
+                    color=disnake.Color.dark_red(),
+                    timestamp=datetime.now(),
+                )
+                .set_author(
+                    name=target.display_name,
+                    url=f"https://trakt.tv/users/{profile.trakt}",
+                    icon_url=target.display_avatar.url,
+                )
+                .add_field(
+                    name="Movies",
+                    value=(
+                        f"🎥 {stats['movies']['watched']} total movies\n"
+                        f"▶️ {stats['movies']['plays']} plays\n"
+                        f"🍿 {self.d_h_m(timedelta(minutes=stats['movies']['minutes']))} time watched"
+                    ),
+                    inline=False,
+                )
+                .add_field(
+                    name="Shows",
+                    value=(
+                        f"📺 {stats['shows']['watched']} total shows\n"
+                        f"🎞️ {stats['episodes']['watched']} episodes watched\n"
+                        f"▶️ {stats['episodes']['plays']} plays\n"
+                        f"🍿 {self.d_h_m(timedelta(minutes=stats['episodes']['minutes']))} time watched"
+                    ),
+                    inline=False,
+                )
+                .set_footer(
+                    text="Trakt",
+                    icon_url="https://walter.trakt.tv/errors/trakt.png",
+                )
+            )
+            await ctx.send(embed=embed)
         else:
             await ctx.send("No username set!")
+
+    def d_h_m(self, td: timedelta):
+        return f"{td.days}d {td.seconds // 3600}h {td.seconds // 60 % 60}m"
 
     @trakt.command(name="set", help="Sets your Trakt.tv username")
     async def set(self, ctx: commands.Context, username: str):
@@ -47,6 +87,61 @@ class TraktCommand(commands.Cog, name="Trakt"):
     async def unset(self, ctx: commands.Context):
         await UserPreference.upsert(self.bot.db_session(), id=ctx.author.id, trakt=None)
         await ctx.send("Trakt username unset")
+
+    @trakt.command(name="random")
+    async def random_from_list(self, ctx: commands.Context):
+        profile = await UserPreference.get(self.bot.db_session(), ctx.author.id)
+        if not (profile and profile.trakt):
+            await ctx.send("No username set!")
+            return
+
+        watchlist = await TraktClient.watchlist(profile.trakt)
+        chosen = random.choice(watchlist)
+        item = chosen.item
+        images = await item.images()
+
+        if images and images.posters and not isinstance(item, Episode):
+            image = images.posters[0].get_url()
+        else:
+            image = None
+
+        if isinstance(item, Season):
+            title = f"{item.show.title} Season {item.number}"
+            year = item.show.year
+        elif isinstance(item, Episode):
+            title = f"{item.show.title} {item.season}x{item.number}"
+            year = item.show.year
+        else:
+            title = item.title
+            year = item.year
+
+        embed = (
+            disnake.Embed(
+                title=title,
+                url=item.url,
+                color=disnake.Color.dark_red(),
+                timestamp=datetime.fromisoformat(chosen.listed_at),
+            )
+            .set_author(
+                name=ctx.author.display_name,
+                url=f"https://trakt.tv/users/{profile.trakt}",
+                icon_url=ctx.author.display_avatar.url,
+            )
+            .add_field(
+                name="List",
+                value=f"[Watchlist](https://trakt.tv/users/{profile.trakt}/watchlist)",
+                inline=True,
+            )
+            .add_field(name="Type", value=chosen.type.title(), inline=True)
+            .add_field(name="Year", value=year, inline=True)
+            .set_image(url=image)
+            .set_footer(
+                text="Trakt • Frame from TMDB",
+                icon_url="https://walter.trakt.tv/errors/trakt.png",
+            )
+        )
+
+        await ctx.send(embed=embed)
 
     @tasks.loop(minutes=20)  # TODO: find the perfect number
     async def check_recently_watched(self) -> None:
@@ -130,7 +225,7 @@ class TraktCommand(commands.Cog, name="Trakt"):
                     )
                 )
 
-                movietv_channel = self.bot.get_channel(913402524520816651)
+                movietv_channel = self.bot.get_channel(self.channel_id)
                 # if isinstance(movietv_channel, disnake.TextChannel):
                 await movietv_channel.send(embed=embed)  # type: ignore
 
