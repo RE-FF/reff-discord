@@ -1,3 +1,5 @@
+from urllib.parse import urljoin
+
 import declarativex
 import declarativex.executors
 import declarativex.models
@@ -28,7 +30,32 @@ async def AsyncExecutor_execute(self, request: declarativex.models.RawRequest):
     )
 
 
+@property
+def EndpointConfiguration_url_template(self):
+    """
+    The behavior of `urljoin` is a bit confusing. This patch adjusts `base_url`
+    and `path` to produce more expected output similar to concatenating `base_url` and `path`
+
+    >>> base_url = "https://api.themoviedb.org/3"
+    >>> path = "/media/1246/images"
+    >>> expected = "https://api.themoviedb.org/3/media/1246/images"
+
+    >>> urljoin(base_url, "/media/1246/images")
+    'https://api.themoviedb.org/media/1246/images'  # WRONG, "/3" is stripped from the base_url
+
+    >>> urljoin(base_url + "/", "media/1246/images")
+    'https://api.themoviedb.org/3/media/1246/images  # CORRECT
+
+    For more explanation about urljoin behavior:
+    https://stackoverflow.com/questions/10893374/python-confusions-with-urljoin
+    """
+    return urljoin(f"{self.client_configuration.base_url}/", self.path.lstrip("/"))
+
+
 # Patch em' all!
 def monkey_patch():
     setattr(declarativex, "global_client", None)
     declarativex.executors.AsyncExecutor._execute = AsyncExecutor_execute
+    declarativex.models.EndpointConfiguration.url_template = (  # type: ignore
+        EndpointConfiguration_url_template
+    )
