@@ -14,3 +14,4 @@ class Config:
     SPN2_SECRET: str = os.environ["SPN2_SECRET"]
     TRAKT_CLIENT_ID: str = os.environ["TRAKT_CLIENT_ID"]
     TMDB_API_READACCESS: str = os.environ["TMDB_API_READACCESS"]
+    EXCHANGERATE_TOKEN: str = os.environ["EXCHANGERATE_TOKEN"]
