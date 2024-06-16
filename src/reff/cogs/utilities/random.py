@@ -3,11 +3,11 @@ import random
 import disnake
 from disnake.ext import commands
 
-from ..bot import REFF
+from reff import REFF
 
 
-class Utilities(commands.Cog):
-    """Utilities cogs."""
+class Randomizer(commands.Cog):
+    """Randomizer"""
 
     def __init__(self, bot: REFF):
         self.bot = bot
@@ -48,4 +48,4 @@ class Utilities(commands.Cog):
 
 
 def setup(bot: REFF):
-    bot.add_cog(Utilities(bot))
+    bot.add_cog(Randomizer(bot))
